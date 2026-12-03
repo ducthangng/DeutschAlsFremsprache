@@ -772,6 +772,28 @@ export function saveBlob(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+export interface StudioVoice {
+  shortName: string;
+  displayName: string;
+  localName: string;
+  gender: "Female" | "Male" | "Neutral";
+  locale: string;
+  localeName: string;
+  voiceType: string;
+  hd: boolean;
+  multilingual: boolean;
+  styles?: string[];
+}
+
+export interface StudioRequest {
+  locale: string;
+  /** Percent faster (+) or slower (-) than natural speed. */
+  rate: number;
+  /** Silence after every line. */
+  pauseMs: number;
+  lines: { voice: string; text: string }[];
+}
+
 async function download(path: string, fallbackName: string) {
   const res = await request(path);
   saveBlob(await res.blob(), dispositionName(res.headers.get("Content-Disposition")) ?? fallbackName);
@@ -788,6 +810,12 @@ async function json<T>(path: string, method = "GET", body?: unknown): Promise<T>
 
 export const api = {
   health: () => json<Health>("/health"),
+  studioVoices: () => json<{ voices: StudioVoice[]; format: string; usdPerMChars: number }>("/audio/voices"),
+  /** Renders the script with Azure; the MP3 comes back directly and is not stored. */
+  studioRender: async (req: StudioRequest) => {
+    const res = await request("/audio/render", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(req) });
+    return { blob: await res.blob(), durationMs: Number(res.headers.get("X-Duration-Ms")) || 0, costUsd: Number(res.headers.get("X-Cost-Usd")) || 0 };
+  },
   register: (email: string, password: string, name: string) =>
     json<{ token: string; user: User }>("/auth/register", "POST", { email, password, name }),
   login: (email: string, password: string) =>

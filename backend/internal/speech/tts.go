@@ -58,6 +58,15 @@ type Synthesis struct {
 
 // Synthesize renders SSML with Azure neural text-to-speech.
 func (c *Client) Synthesize(ctx context.Context, ssml string) (*Synthesis, error) {
+	mp3, err := c.render(ctx, ssml, ttsFormat)
+	if err != nil {
+		return nil, err
+	}
+	return &Synthesis{MP3: mp3, DurationMs: len(mp3) * 8 * 1000 / ttsBitrate}, nil
+}
+
+// render posts SSML to the Azure text-to-speech REST API in the given output format.
+func (c *Client) render(ctx context.Context, ssml, format string) ([]byte, error) {
 	u := fmt.Sprintf("https://%s.tts.speech.microsoft.com/cognitiveservices/v1", c.region)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u, strings.NewReader(ssml))
 	if err != nil {
@@ -65,7 +74,7 @@ func (c *Client) Synthesize(ctx context.Context, ssml string) (*Synthesis, error
 	}
 	req.Header.Set("Ocp-Apim-Subscription-Key", c.key)
 	req.Header.Set("Content-Type", "application/ssml+xml")
-	req.Header.Set("X-Microsoft-OutputFormat", ttsFormat)
+	req.Header.Set("X-Microsoft-OutputFormat", format)
 	req.Header.Set("User-Agent", "deutschfremsprache")
 	resp, err := (&http.Client{Timeout: 3 * time.Minute}).Do(req) // a few minutes of audio takes a while
 	if err != nil {
@@ -82,5 +91,5 @@ func (c *Client) Synthesize(ctx context.Context, ssml string) (*Synthesis, error
 	if buf.Len() == 0 {
 		return nil, fmt.Errorf("azure tts returned empty audio")
 	}
-	return &Synthesis{MP3: buf.Bytes(), DurationMs: buf.Len() * 8 * 1000 / ttsBitrate}, nil
+	return buf.Bytes(), nil
 }

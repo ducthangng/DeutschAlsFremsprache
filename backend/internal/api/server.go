@@ -152,6 +152,8 @@ func (s *Server) Handler() http.Handler {
 	protected("GET /api/grammar/{id}", s.getGrammarSet)
 	protected("PUT /api/grammar/{id}/answers", s.saveGrammarAnswers)
 	protected("POST /api/grammar/{id}/writing", s.gradeGrammarWriting)
+	protected("GET /api/audio/voices", s.studioVoices)
+	protected("POST /api/audio/render", s.studioRender)
 	protected("POST /api/grammar/{id}/sections", s.addGrammarSection)
 	protected("DELETE /api/grammar/{id}", s.deleteGrammarSet)
 
@@ -359,7 +361,7 @@ func (s *Server) cors(next http.Handler) http.Handler {
 			h.Add("Vary", "Origin")
 			h.Set("Access-Control-Allow-Headers", "Authorization, Content-Type")
 			h.Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-			h.Set("Access-Control-Expose-Headers", "Content-Disposition") // download file names
+			h.Set("Access-Control-Expose-Headers", "Content-Disposition, X-Duration-Ms, X-Cost-Usd") // download file names, audio studio info
 			h.Set("Access-Control-Max-Age", "600")
 			if r.Method == http.MethodOptions {
 				w.WriteHeader(http.StatusNoContent)

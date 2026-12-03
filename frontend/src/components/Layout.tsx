@@ -107,6 +107,7 @@ export default function Layout() {
                   ["/simulations", "Mô phỏng"],
                   ["/grammar", "Ngữ pháp"],
                   ["/pocket", "Pocket"],
+                  ["/audio", "Tạo audio"],
                   ...(user.isAdmin ? [["/activity", "Hoạt động"], ["/usage", "Chi phí"]] : []),
                 ].map(([to, label]) => (
                   <NavLink
